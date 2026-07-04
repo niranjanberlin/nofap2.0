@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streak — Discipline Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e0f16;
+    --bg2:#14161f;
+    --surface:#1a1d29;
+    --surface2:#20232f;
+    --line:#2a2e3d;
+    --ink:#f4f2ee;
+    --muted:#8a8fa3;
+    --faint:#5a5f72;
+    --ember:#f0a24b;
+    --ember-deep:#d47b2c;
+    --cool:#5ec7c0;
+    --danger:#e0685f;
+    --ring-track:#252938;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 700px at 50% -15%, #1b1e2c 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:32px 20px 64px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:460px}
+
+  .brandline{
+    display:flex;align-items:center;gap:10px;
+    font-family:'Space Grotesk',sans-serif;
+    letter-spacing:.24em;text-transform:uppercase;
+    font-size:12px;color:var(--faint);font-weight:600;
+    margin-bottom:28px;
+  }
+  .brandline .dot{width:7px;height:7px;border-radius:50%;background:var(--ember);box-shadow:0 0 12px var(--ember)}
+
+  /* ---- Hero ring + count ---- */
+  .hero{
+    position:relative;
+    display:flex;flex-direction:column;align-items:center;
+    padding:8px 0 22px;
+  }
+  .ringwrap{position:relative;width:250px;height:250px}
+  .ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring-track{fill:none;stroke:var(--ring-track);stroke-width:9}
+  .ring-fill{
+    fill:none;stroke:url(#emberGrad);stroke-width:9;stroke-linecap:round;
+    transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);
+  }
+  .center{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+  }
+  .count{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:78px;line-height:.9;
+    letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,#fff 0%,#f0a24b 130%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .count-label{
+    margin-top:8px;font-size:12px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--muted);font-weight:600;
+  }
+  .nextmile{
+    margin-top:16px;font-size:13px;color:var(--faint);text-align:center;
+  }
+  .nextmile b{color:var(--ember);font-weight:600}
+
+  /* ---- Stats row ---- */
+  .stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+    margin:6px 0 26px;
+  }
+  .stat{
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:14px 10px;text-align:center;
+  }
+  .stat .v{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:22px;font-variant-numeric:tabular-nums}
+  .stat .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+
+  /* ---- Milestones ---- */
+  .section-h{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:0 4px 12px}
+  .miles{display:flex;flex-direction:column;gap:8px;margin-bottom:26px}
+  .mile{
+    display:flex;align-items:center;gap:14px;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;transition:border-color .2s;
+  }
+  .mile.hit{border-color:rgba(240,162,75,.35);background:linear-gradient(90deg,rgba(240,162,75,.08),var(--surface) 70%)}
+  .mile .icon{
+    width:34px;height:34px;border-radius:9px;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--surface2);color:var(--faint);font-weight:600;font-size:13px;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  .mile.hit .icon{background:linear-gradient(135deg,var(--ember),var(--ember-deep));color:#1a1206}
+  .mile .body{flex:1;min-width:0}
+  .mile .name{font-size:14px;font-weight:600}
+  .mile .sub{font-size:12px;color:var(--muted);margin-top:1px}
+  .mile .state{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .mile.hit .state{color:var(--ember)}
+
+  /* ---- Actions ---- */
+  .actions{display:flex;flex-direction:column;gap:10px}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:600;transition:transform .06s, background .2s, border-color .2s}
+  button:active{transform:translateY(1px)}
+  .btn-primary{
+    padding:15px;font-size:14.5px;color:#1a1206;
+    background:linear-gradient(135deg,var(--ember),var(--ember-deep));
+  }
+  .btn-primary:hover{filter:brightness(1.05)}
+  .btn-row{display:flex;gap:10px}
+  .btn-ghost{
+    flex:1;padding:13px;font-size:13.5px;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line);
+  }
+  .btn-ghost:hover{border-color:var(--faint)}
+  .btn-danger{
+    padding:13px;font-size:13.5px;color:var(--danger);
+    background:transparent;border:1px solid rgba(224,104,95,.3);
+  }
+  .btn-danger:hover{background:rgba(224,104,95,.08)}
+
+  .footnote{margin-top:22px;text-align:center;font-size:12px;color:var(--faint);line-height:1.5}
+
+  /* ---- Modal ---- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(6,7,11,.72);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:24px;z-index:50;
+  }
+  .overlay.show{display:flex}
+  .modal{
+    width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);
+    border-radius:18px;padding:24px;
+  }
+  .modal h3{font-family:'Space Grotesk',sans-serif;font-size:19px;margin-bottom:8px}
+  .modal p{font-size:13.5px;color:var(--muted);line-height:1.55;margin-bottom:18px}
+  .modal input[type=date]{
+    width:100%;padding:12px;border-radius:10px;background:var(--bg2);
+    border:1px solid var(--line);color:var(--ink);font-family:inherit;font-size:15px;
+    margin-bottom:18px;color-scheme:dark;
+  }
+  .modal .m-actions{display:flex;gap:10px}
+  .modal .m-actions button{flex:1;padding:12px;font-size:13.5px}
+
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:var(--surface2);border:1px solid var(--line);color:var(--ink);
+    padding:12px 20px;border-radius:12px;font-size:13.5px;opacity:0;
+    transition:opacity .25s, transform .25s;pointer-events:none;z-index:60;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brandline"><span class="dot"></span> Streak · Discipline Tracker</div>
+
+    <div class="hero">
+      <div class="ringwrap">
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="emberGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f0a24b"/>
+              <stop offset="1" stop-color="#d47b2c"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="100" cy="100" r="90"/>
+          <circle id="ringFill" class="ring-fill" cx="100" cy="100" r="90"
+                  stroke-dasharray="565.5" stroke-dashoffset="565.5"/>
+        </svg>
+        <div class="center">
+          <div class="count" id="dayCount">0</div>
+          <div class="count-label" id="dayLabel">days clean</div>
+        </div>
+      </div>
+      <div class="nextmile" id="nextMile"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v" id="sBest">0</div><div class="k">Best</div></div>
+      <div class="stat"><div class="v" id="sResets">0</div><div class="k">Resets</div></div>
+      <div class="stat"><div class="v" id="sSince">—</div><div class="k">Since</div></div>
+    </div>
+
+    <div class="section-h">Milestones</div>
+    <div class="miles" id="miles"></div>
+
+    <div class="actions">
+      <button class="btn-primary" id="btnDownload">Download progress image</button>
+      <div class="btn-row">
+        <button class="btn-ghost" id="btnEdit">Edit start date</button>
+        <button class="btn-danger" id="btnReset">Reset streak</button>
+      </div>
+    </div>
+
+    <div class="footnote">Progress saves automatically on this device.<br>One day at a time.</div>
+  </div>
+
+  <!-- Edit date modal -->
+  <div class="overlay" id="editOverlay">
+    <div class="modal">
+      <h3>Edit start date</h3>
+      <p>Set the day your current streak began. Can't be in the future.</p>
+      <input type="date" id="dateInput">
+      <div class="m-actions">
+        <button class="btn-ghost" id="editCancel">Cancel</button>
+        <button class="btn-primary" id="editSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset modal -->
+  <div class="overlay" id="resetOverlay">
+    <div class="modal">
+      <h3>Reset the counter?</h3>
+      <p id="resetMsg">This starts your streak over at day zero. Your best streak will be kept if this run beat it. No shame — just begin again.</p>
+      <div class="m-actions">
+        <button class="btn-ghost" id="resetCancel">Keep going</button>
+        <button class="btn-danger" id="resetConfirm" style="border:1px solid rgba(224,104,95,.4)">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="exportCanvas" width="1080" height="1350" style="display:none"></canvas>
+  <div class="toast" id="toast"></div>
+
+<script>
+const DAY = 86400000;
+const MILESTONES = [
+  {d:1,   name:"Day One",     sub:"The decision"},
+  {d:3,   name:"72 Hours",    sub:"Hardest window"},
+  {d:7,   name:"One Week",    sub:"Momentum begins"},
+  {d:14,  name:"Two Weeks",   sub:"New normal forming"},
+  {d:30,  name:"One Month",   sub:"Real change"},
+  {d:60,  name:"Two Months",  sub:"Rewiring"},
+  {d:90,  name:"90 Days",     sub:"The reboot"},
+  {d:180, name:"Half a Year", sub:"Different person"},
+  {d:365, name:"One Year",    sub:"Mastery"},
+];
+
+const KEY = "streak_state_v1";
+let state = { start: null, best: 0, resets: 0 };
+let storageOK = true;
+
+/* ---------- persistence (localStorage — works on GitHub Pages / any site) ---------- */
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) state = JSON.parse(raw);
+  }catch(e){ /* first run or storage blocked */ }
+  if(!state.start){ state.start = Date.now(); save(); }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; }
+  catch(e){ storageOK = false; }
+}
+
+/* ---------- helpers ---------- */
+function streakDays(){
+  const diff = Date.now() - state.start;
+  return Math.max(0, Math.floor(diff / DAY));
+}
+function fmtSince(ts){
+  return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+}
+function nextMilestone(d){
+  return MILESTONES.find(m => m.d > d) || null;
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ---------- render ---------- */
+function render(){
+  const d = streakDays();
+  if(d > state.best) state.best = d;
+
+  document.getElementById('dayCount').textContent = d;
+  document.getElementById('dayLabel').textContent = d === 1 ? 'day clean' : 'days clean';
+  document.getElementById('sBest').textContent = state.best;
+  document.getElementById('sResets').textContent = state.resets;
+  document.getElementById('sSince').textContent = fmtSince(state.start);
+
+  // ring progress toward next milestone
+  const nm = nextMilestone(d);
+  const prev = [...MILESTONES].reverse().find(m => m.d <= d);
+  const base = prev ? prev.d : 0;
+  const target = nm ? nm.d : (base || 1);
+  const frac = nm ? Math.min(1, (d - base) / (target - base)) : 1;
+  const C = 2 * Math.PI * 90;
+  document.getElementById('ringFill').setAttribute('stroke-dashoffset', C * (1 - frac));
+
+  const nmEl = document.getElementById('nextMile');
+  nmEl.innerHTML = nm
+    ? `<b>${nm.d - d}</b> ${nm.d - d === 1 ? 'day' : 'days'} to <b>${nm.name}</b>`
+    : `You've cleared every milestone. <b>Legend.</b>`;
+
+  // milestones list
+  const wrap = document.getElementById('miles');
+  wrap.innerHTML = '';
+  MILESTONES.forEach(m=>{
+    const hit = d >= m.d;
+    const el = document.createElement('div');
+    el.className = 'mile' + (hit ? ' hit' : '');
+    el.innerHTML = `
+      <div class="icon">${hit ? '✓' : m.d}</div>
+      <div class="body">
+        <div class="name">${m.name}</div>
+        <div class="sub">${m.sub} · day ${m.d}</div>
+      </div>
+      <div class="state">${hit ? 'Done' : ''}</div>`;
+    wrap.appendChild(el);
+  });
+}
+
+/* ---------- reset ---------- */
+document.getElementById('btnReset').onclick = ()=> show('resetOverlay');
+document.getElementById('resetCancel').onclick = ()=> hide('resetOverlay');
+document.getElementById('resetConfirm').onclick = async ()=>{
+  const d = streakDays();
+  if(d > state.best) state.best = d;
+  state.resets += 1;
+  state.start = Date.now();
+  await save(); render(); hide('resetOverlay');
+  toast('New streak started. Day zero.');
+};
+
+/* ---------- edit date ---------- */
+document.getElementById('btnEdit').onclick = ()=>{
+  const inp = document.getElementById('dateInput');
+  inp.value = new Date(state.start - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  inp.max = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  show('editOverlay');
+};
+document.getElementById('editCancel').onclick = ()=> hide('editOverlay');
+document.getElementById('editSave').onclick = async ()=>{
+  const val = document.getElementById('dateInput').value;
+  if(!val){ hide('editOverlay'); return; }
+  const picked = new Date(val + 'T00:00:00');
+  if(picked.getTime() > Date.now()){ toast("Start date can't be in the future."); return; }
+  state.start = picked.getTime();
+  const d = streakDays();
+  if(d > state.best) state.best = d;
+  await save(); render(); hide('editOverlay');
+  toast('Start date updated.');
+};
+
+function show(id){ document.getElementById(id).classList.add('show'); }
+function hide(id){ document.getElementById(id).classList.remove('show'); }
+[...document.querySelectorAll('.overlay')].forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target === o) o.classList.remove('show'); });
+});
+
+/* ---------- image export ---------- */
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+async function buildImage(){
+  const cv = document.getElementById('exportCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, cx = W/2;
+  const d = streakDays();
+  const nm = nextMilestone(d);
+  const hitCount = MILESTONES.filter(m=>d>=m.d).length;
+
+  try{ await document.fonts.ready; }catch(e){}
+
+  // background
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#171a26'); g.addColorStop(1,'#0d0e15');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  // top glow
+  const glow = ctx.createRadialGradient(cx,120,0,cx,120,700);
+  glow.addColorStop(0,'rgba(240,162,75,.18)'); glow.addColorStop(1,'rgba(240,162,75,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0,0,W,600);
+
+  // eyebrow
+  ctx.textAlign='center';
+  ctx.fillStyle='#8a8fa3';
+  ctx.font='600 30px "Space Grotesk", sans-serif';
+  ctx.fillText('S T R E A K   ·   D I S C I P L I N E', cx, 150);
+
+  // progress ring
+  const R=250, ry=560, lw=26;
+  const prev = [...MILESTONES].reverse().find(m=>m.d<=d);
+  const base = prev?prev.d:0, target = nm?nm.d:(base||1);
+  const frac = nm?Math.min(1,(d-base)/(target-base)):1;
+  ctx.lineWidth=lw; ctx.lineCap='round';
+  ctx.strokeStyle='#252938';
+  ctx.beginPath(); ctx.arc(cx,ry,R,0,Math.PI*2); ctx.stroke();
+  const rg = ctx.createLinearGradient(cx-R,ry-R,cx+R,ry+R);
+  rg.addColorStop(0,'#f0a24b'); rg.addColorStop(1,'#d47b2c');
+  ctx.strokeStyle=rg;
+  ctx.beginPath(); ctx.arc(cx,ry,R,-Math.PI/2,-Math.PI/2+Math.PI*2*frac); ctx.stroke();
+
+  // big number
+  ctx.fillStyle='#f7f5f1';
+  ctx.font='700 220px "Space Grotesk", sans-serif';
+  ctx.fillText(String(d), cx, ry+70);
+  ctx.fillStyle='#8a8fa3';
+  ctx.font='600 34px Inter, sans-serif';
+  ctx.fillText(d===1?'DAY CLEAN':'DAYS CLEAN', cx, ry+150);
+
+  // next milestone line
+  ctx.fillStyle='#f0a24b';
+  ctx.font='600 36px Inter, sans-serif';
+  ctx.fillText(nm ? `${nm.d-d} ${nm.d-d===1?'day':'days'} to ${nm.name}` : 'All milestones cleared',
+               cx, ry+R+120);
+
+  // stat pills
+  const pills = [['Best', state.best],['Resets', state.resets],['Badges', hitCount+'/'+MILESTONES.length]];
+  const pw=280, ph=150, gap=30, totalW=pw*3+gap*2, startX=(W-totalW)/2, py=ry+R+200;
+  pills.forEach((p,i)=>{
+    const x=startX+i*(pw+gap);
+    ctx.fillStyle='rgba(255,255,255,.04)';
+    ctx.strokeStyle='rgba(255,255,255,.09)'; ctx.lineWidth=2;
+    roundRect(ctx,x,py,pw,ph,24); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#f7f5f1';
+    ctx.font='600 60px "Space Grotesk", sans-serif';
+    ctx.fillText(String(p[1]), x+pw/2, py+82);
+    ctx.fillStyle='#8a8fa3';
+    ctx.font='600 24px Inter, sans-serif';
+    ctx.fillText(String(p[0]).toUpperCase(), x+pw/2, py+120);
+  });
+
+  // footer
+  ctx.fillStyle='#5a5f72';
+  ctx.font='500 28px Inter, sans-serif';
+  ctx.fillText('Since ' + new Date(state.start).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}), cx, H-90);
+  ctx.fillText('One day at a time.', cx, H-50);
+
+  return cv;
+}
+
+document.getElementById('btnDownload').onclick = async ()=>{
+  const cv = await buildImage();
+  cv.toBlob(blob=>{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `streak-day-${streakDays()}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    toast('Image downloaded.');
+  }, 'image/png');
+};
+
+/* ---------- boot ---------- */
+(function(){
+  load();
+  render();
+  save();
+  if(!storageOK) toast('Saving is blocked in this browser — progress won\'t persist.');
+  // keep the day count honest as time passes
+  setInterval(render, 60000);
+})();
+</script>
+</body>
+</html>
